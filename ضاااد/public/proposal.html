@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daad | أداة إنشاء العروض الفنية</title>
+    <!-- تضمين Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين خط Cairo من Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+    <!-- تضمين مكتبة Lucide Icons للرموز -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        /* تطبيق الخط والخلفية المتدرجة للعمق */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #501323; /* dark-primary */
+            background-image: radial-gradient(at 0% 0%, #3E0F1C 0%, #501323 70%); /* تدرج شعاعي خفي للعمق */
+        }
+        /* إعدادات Tailwind المخصصة */
+        .config-colors {
+            display: none; /* إخفاء هذه الكتلة */
+        }
+        /* تنسيق خاص لنموذج الطباعة */
+        @media print {
+            body {
+                background-color: #501323 !important; /* فرض الخلفية الداكنة */
+                color: #D5C5A0 !important; /* فرض لون النص الذهبي */
+                -webkit-print-color-adjust: exact; /* لضمان طباعة الألوان والخلفيات */
+                print-color-adjust: exact;
+                margin: 0;
+                padding: 0;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                width: 100%;
+                min-height: 100vh;
+                padding: 2cm;
+                box-shadow: none;
+            }
+            .print-area h1, .print-area h2 {
+                color: #D5C5A0 !important; /* لون ذهبي للعناوين */
+                border-bottom: 1px solid #D5C5A0;
+                padding-bottom: 0.5rem;
+                margin-top: 1.5rem;
+            }
+            .print-area ul li {
+                color: #f3f4f6 !important; /* لون فاتح للنص */
+            }
+        }
+
+        /* تنسيق الأزرار الذهبية */
+        .btn-gold {
+            background-color: #D5C5A0;
+            color: #501323;
+            /* ظل أقوى وأكثر فخامة */
+            box-shadow: 0 8px 15px -3px rgba(0, 0, 0, 0.4), 0 3px 5px -4px rgba(0, 0, 0, 0.4);
+            transition: all 0.2s;
+        }
+        .btn-gold:hover {
+            background-color: #E2D3B1;
+            /* ظل أعمق عند التحويم */
+            box-shadow: 0 15px 20px -5px rgba(0, 0, 0, 0.6), 0 6px 8px -6px rgba(0, 0, 0, 0.6);
+            transform: translateY(-2px);
+        }
+
+        /* تنسيق خانة الاختيار المخصصة (Custom Checkbox) */
+        .custom-checkbox input[type="checkbox"] {
+            display: none;
+        }
+        .custom-checkbox .checkmark {
+            display: inline-block;
+            width: 1.35rem; /* حجم أكبر قليلاً لتحسين تفاعل اللمس */
+            height: 1.35rem;
+            border: 2px solid #D5C5A0; /* إطار ذهبي */
+            border-radius: 0.5rem; /* زوايا مدورة أكثر */
+            background-color: transparent; /* خلفية شفافة */
+            position: relative;
+            transition: all 0.2s;
+            margin-right: 0.5rem;
+            box-shadow: 0 0 5px rgba(213, 197, 160, 0.2); /* ظل خفيف */
+        }
+        .custom-checkbox input[type="checkbox"]:checked + .checkmark {
+            background-color: #D5C5A0; /* اللون الذهبي عند التحديد */
+            border-color: #D5C5A0;
+        }
+        .custom-checkbox input[type="checkbox"]:checked + .checkmark::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0.4rem;
+            height: 0.8rem;
+            border: solid #501323; /* لون الخلفية الأساسي كعلامة صح */
+            border-width: 0 3px 3px 0;
+            transform: translate(-50%, -65%) rotate(45deg);
+        }
+
+        /* تنسيق الـ Loader */
+        .loader {
+            border: 4px solid #3E0F1C;
+            border-top: 4px solid #D5C5A0;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* تنسيق الخدمة المختارة لزيادة الوضوح البصري */
+        .service-item-selected {
+            background-color: #3E0F1C; /* لون البطاقة الثانوي */
+            border: 1px solid #D5C5A0; /* حدود ذهبية خفيفة */
+            box-shadow: 0 0 10px rgba(213, 197, 160, 0.3);
+        }
+
+        /* تنسيق بطاقة الخدمة */
+        .service-item {
+            transition: all 0.2s ease-in-out;
+            border: 1px solid transparent;
+        }
+        .service-item:hover {
+            transform: scale(1.02);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+        }
+    </style>
+
+    <script>
+        // إعدادات Tailwind CSS المخصصة لنظام الألوان الداكن والفاخر
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'dark-primary': '#501323', // الخمري الداكن
+                        'dark-secondary': '#3E0F1C', // الخمري الأغمق للبطاقات
+                        'accent-gold': '#D5C5A0', // الذهبي الفاتح الرملي
+                    },
+                },
+            },
+        }
+    </script>
+</head>
+<body class="bg-dark-primary text-gray-100 min-h-screen">
+    <div id="app" class="container mx-auto p-4 sm:p-8">
+
+        <!-- العنوان الرئيسي والتوصيف -->
+        <header class="text-center mb-10 sm:mb-16 no-print p-6 rounded-2xl bg-dark-secondary/50 shadow-2xl">
+            <h1 class="text-4xl sm:text-5xl font-extrabold text-accent-gold mb-3 border-b border-accent-gold/30 pb-3">أداة Daad لإنشاء العروض الفنية</h1>
+            <p class="text-gray-300 text-lg">حدد الخدمات الشهرية لعميلك. العرض الفني سيركز فقط على التزامات العمل والجودة.</p>
+            <p class="text-accent-gold/80 text-base mt-2 font-semibold">تنبيه: انقر على اسم الخدمة لمعاينة الالتزامات التفصيلية!</p>
+        </header>
+
+        <!-- منطقة الأزرار الرئيسية للتحكم في الأشهر والتقرير -->
+        <div class="flex flex-wrap justify-center gap-4 mb-10 no-print">
+            <button id="addMonthBtn" onclick="addMonth()" class="btn-gold px-6 py-2 rounded-xl font-bold flex items-center shadow-lg hover:shadow-xl">
+                <i data-lucide="plus" class="w-5 h-5 ml-2"></i>
+                إضافة شهر جديد
+            </button>
+            <button id="removeMonthBtn" onclick="removeMonth()" class="btn-gold px-6 py-2 rounded-xl font-bold opacity-50 cursor-not-allowed flex items-center shadow-lg hover:shadow-xl" disabled>
+                <i data-lucide="minus" class="w-5 h-5 ml-2"></i>
+                حذف الشهر الأخير
+            </button>
+            <button onclick="generateTechnicalProposal()" class="btn-gold px-6 py-2 rounded-xl font-bold flex items-center shadow-lg hover:shadow-xl">
+                <i data-lucide="printer" class="w-5 h-5 ml-2"></i>
+                توليد العرض الفني للطباعة
+            </button>
+        </div>
+
+        <!-- رسالة تنبيه/خطأ -->
+        <div id="alertMessage" class="no-print bg-accent-gold text-dark-primary p-4 rounded-xl font-semibold mb-6 hidden transition duration-300" role="alert">
+            <!-- سيتم ملء المحتوى بواسطة JS -->
+        </div>
+
+        <!-- منطقة عرض بطاقات الأشهر والخدمات -->
+        <div id="monthsGrid" class="grid gap-8" style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
+            <!-- سيتم ملء بطاقات الأشهر بواسطة JS هنا -->
+        </div>
+    </div>
+
+    <!-- الواترمارك العائمة وزر الاتصال السريع (WhatsApp) -->
+    <a href="https://wa.me/+966592136734" target="_blank" class="no-print fixed bottom-6 right-6 z-50 p-3 rounded-full bg-accent-gold shadow-2xl transition duration-300 hover:scale-110" title="تواصل معنا عبر واتساب">
+        <div class="w-12 h-12 flex items-center justify-center">
+            <i data-lucide="message-square-text" class="w-8 h-8 text-dark-primary"></i>
+        </div>
+    </a>
+
+    <!-- زر فتح مساعد الذكاء الاصطناعي -->
+    <button onclick="toggleAIChatModal(true)" class="no-print fixed bottom-6 left-6 z-50 p-3 rounded-full bg-dark-secondary border-2 border-accent-gold shadow-2xl transition duration-300 hover:scale-110" title="مستشار الذكاء الاصطناعي">
+        <i data-lucide="brain" class="w-8 h-8 text-accent-gold"></i>
+    </button>
+
+    <!-- Modal معاينة الالتزامات (Commitment Preview) -->
+    <div id="commitmentModal" onclick="hideCommitmentPreview()" class="no-print fixed inset-0 z-[110] bg-dark-primary/90 hidden items-center justify-center p-4 backdrop-blur-sm transition-opacity">
+        <div onclick="event.stopPropagation()" class="bg-dark-secondary rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden border border-accent-gold/50">
+            <div class="p-4 flex justify-between items-center border-b border-accent-gold/30">
+                <h2 id="commitmentTitle" class="text-xl font-bold text-accent-gold flex items-center">
+                    التزامات الخدمة
+                </h2>
+                <button onclick="hideCommitmentPreview()" class="text-gray-400 hover:text-accent-gold transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto">
+                <ul id="commitmentList" class="space-y-4">
+                    <!-- سيتم ملء الالتزامات هنا -->
+                </ul>
+            </div>
+            <div class="p-4 border-t border-accent-gold/30">
+                <p class="text-sm text-gray-400">هذه الالتزامات هي ضمان الجودة والقيمة التي نقدمها في Daad.</p>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal مساعد الذكاء الاصطناعي (AI Chat Assistant) -->
+    <div id="aiChatModal" class="no-print fixed inset-0 z-[100] bg-dark-primary bg-opacity-95 hidden items-center justify-center p-4">
+        <div class="bg-dark-secondary rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden border border-accent-gold/50">
+            <div class="p-4 flex justify-between items-center border-b border-accent-gold/30">
+                <h2 class="text-xl font-bold text-accent-gold flex items-center">
+                    <i data-lucide="brain" class="w-6 h-6 ml-2"></i>
+                    مستشار Daad الرقمي
+                </h2>
+                <button onclick="toggleAIChatModal(false)" class="text-gray-400 hover:text-accent-gold transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <!-- منطقة عرض الدردشة -->
+            <div id="chatBody" class="p-4 h-96 overflow-y-auto space-y-4 flex flex-col-reverse">
+                <!-- سيتم ملء رسائل الدردشة هنا. (ملاحظة: استخدام flex-col-reverse لعرض الرسائل الأحدث في الأسفل) -->
+            </div>
+
+            <!-- منطقة إدخال الرسالة -->
+            <div class="p-4 border-t border-accent-gold/30 flex items-center">
+                <input type="text" id="chatInput" placeholder="اكتب سؤالك أو اطلب توصية..." class="flex-grow p-3 rounded-r-xl bg-dark-primary text-gray-100 focus:outline-none border border-dark-primary focus:border-accent-gold/50 transition" onkeydown="if(event.key === 'Enter') handleAIChat()"/>
+                <button id="chatSendBtn" onclick="handleAIChat()" class="btn-gold px-4 rounded-l-xl disabled:opacity-50 flex items-center justify-center h-12">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+                <div id="chatLoader" class="loader ml-3 hidden"></div>
+            </div>
+
+             <!-- منطقة تطبيق التوصية (تظهر بعد التوصية الذكية) -->
+            <div id="recommendationArea" class="p-4 border-t border-accent-gold/30 hidden">
+                <button onclick="applyRecommendations()" class="btn-gold w-full py-2 rounded-xl font-bold">
+                    <i data-lucide="check-circle" class="w-5 h-5 ml-2"></i>
+                    تطبيق هذه التوصيات على الشهر الأول
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // ====================================================================
+        // I. التعريفات الأساسية للبيانات والخدمات
+        // ====================================================================
+
+        const MAX_MONTHS = 12;
+        const STORAGE_KEY = 'digital_marketing_pricing_data';
+        let monthlySelections = []; // [{month: 1, services: ['seo', 'branding']}, ...]
+
+        // قائمة الخدمات الأساسية
+        const serviceList = [
+            { id: 'branding', name: 'خدمات الهوية والعلامة التجارية', icon: 'zap' },
+            { id: 'salla_zid', name: 'تطوير منصات التجارة الإلكترونية (سلة/زيد)', icon: 'store' },
+            { id: 'wordpress', name: 'تطوير مواقع ووردبريس', icon: 'layout-grid' },
+            { id: 'social', name: 'إدارة وسائل التواصل الاجتماعي', icon: 'users' },
+            { id: 'content', name: 'إنشاء المحتوى الإبداعي', icon: 'file-text' },
+            { id: 'seo', name: 'تحسين محركات البحث (SEO)', icon: 'search' },
+            { id: 'mb', name: 'شراء الوسائط والإعلانات الممولة (MB)', icon: 'monitor-play' },
+            { id: 'consulting', name: 'استشارات رقمية متقدمة', icon: 'phone-call' },
+        ];
+
+        // التزامات العمل التفصيلية لكل خدمة (Commitments)
+        const serviceCommitments = {
+            branding: [
+                "تحليل الهوية الحالية وتحديد فجوات السوق بناءً على أحدث الأبحاث.",
+                "تطوير دليل الهوية البصرية كاملاً (الشعار، الألوان، الخطوط، أنماط الصور).",
+                "تحديد نبرة الصوت والرسالة الأساسية للعلامة بما يتوافق مع الجمهور المستهدف.",
+                "جلسات عصف ذهني وورش عمل لتحديد القيم والموقع التنافسي للشركة."
+            ],
+            salla_zid: [
+                "إنشاء أو تحسين متجر إلكتروني متكامل على منصتي سلة أو زيد.",
+                "تخصيص القوالب والتصميم ليتوافق مع الهوية البصرية المعتمدة.",
+                "إعداد منتجات أولية وربط بوابات الدفع والشحن الأساسية.",
+                "تحسين تجربة المستخدم (UX) وواجهة المستخدم (UI) لزيادة معدلات التحويل."
+            ],
+            wordpress: [
+                "تطوير موقع ووردبريس احترافي (موقع تعريفي أو مدونة) من الصفر.",
+                "تركيب وتكوين الإضافات الأساسية للأداء والحماية.",
+                "تصميم واجهات الصفحة الرئيسية والصفحات الداخلية الرئيسية.",
+                "ضمان توافق الموقع مع مختلف الأجهزة ومتطلبات السرعة التقنية."
+            ],
+            social: [
+                "وضع خطة محتوى شهرية مفصلة تتضمن الرزنامة والموضوعات.",
+                "إدارة ومراقبة حسابين أساسيين (مثل: إنستغرام وتويتر) بشكل يومي.",
+                "إنشاء وتصميم 15 منشور/قصة شهرياً بجودة عالية.",
+                "التفاعل المباشر مع استفسارات وتعليقات الجمهور وتوجيهها."
+            ],
+            content: [
+                "إنتاج 4 مقالات أو صفحات محتوى طويلة (تصل إلى 1000 كلمة) متوافقة مع متطلبات SEO.",
+                "صياغة النصوص التسويقية للموقع وصفحات الهبوط (Copywriting).",
+                "مراجعة وتحرير المحتوى الحالي لضمان خلوه من الأخطاء اللغوية والتسويقية."
+            ],
+            seo: [
+                "تحليل شامل للكلمات المفتاحية والبحث عن المنافسين (Technical & On-Page).",
+                "تحسين بنية الموقع الداخلي (Internal Linking, Site Map, Schema Markup).",
+                "مراجعات تقنية دورية للتأكد من سرعة الموقع والتوافق مع الجوال.",
+                "بناء تقارير شهرية لأداء الكلمات المفتاحية والزيارات العضوية."
+            ],
+            mb: [
+                "وضع استراتيجية شاملة للحملات الإعلانية المدفوعة (Google, Social Media).",
+                "إدارة ميزانية إعلانية شهرية تصل إلى سقف محدد (يتم تحديده لاحقاً).",
+                "إعداد مجموعات إعلانية مختلفة واختبارات A/B دورية لتحسين الأداء.",
+                "مراقبة وتحسين التكلفة مقابل الإجراء (CPA) وعائد الاستثمار الإعلاني (ROAS)."
+            ],
+            consulting: [
+                "جلسة استشارية فردية (ساعتين شهرياً) مع خبير تسويق رقمي.",
+                "تحليل بيانات الأداء وتقديم توصيات استراتيجية شهرية.",
+                "المساعدة في بناء استراتيجية التسعير وتحليل المنافسين.",
+                "توفير قنوات دعم فوري للإجابة على الاستفسارات المعقدة."
+            ]
+        };
+
+        // ====================================================================
+        // II. منطق إدارة الأشهر وحفظ الحالة
+        // ====================================================================
+
+        /**
+         * تعيين حالة البدء بتحميل البيانات المحفوظة أو بإنشاء شهر أول.
+         */
+        function setupApp() {
+            loadState();
+            renderMonths();
+            updateMonthControls();
+            // تهيئة رموز Lucide
+            lucide.createIcons();
+            // تهيئة الدردشة
+            initAIChat();
+        }
+
+        /**
+         * تحميل بيانات الاختيارات من التخزين المحلي.
+         */
+        function loadState() {
+            const storedData = localStorage.getItem(STORAGE_KEY);
+            if (storedData) {
+                try {
+                    monthlySelections = JSON.parse(storedData);
+                    // التأكد من أن الحد الأقصى لم يتجاوز
+                    if (monthlySelections.length > MAX_MONTHS) {
+                        monthlySelections = monthlySelections.slice(0, MAX_MONTHS);
+                    }
+                    if (monthlySelections.length === 0) {
+                        monthlySelections.push({ month: 1, services: [] });
+                    }
+                } catch (e) {
+                    console.error("Error parsing localStorage data:", e);
+                    monthlySelections = [{ month: 1, services: [] }];
+                }
+            } else {
+                // البدء بشهر واحد افتراضي
+                monthlySelections.push({ month: 1, services: [] });
+            }
+        }
+
+        /**
+         * حفظ الحالة الحالية إلى التخزين المحلي.
+         */
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(monthlySelections));
+        }
+
+        /**
+         * إرجاع اسم الشهر بالترتيب العربي.
+         * @param {number} index - رقم الشهر (يبدأ من 0).
+         * @returns {string} اسم الشهر (مثل: الشهر الأول).
+         */
+        function getMonthName(index) {
+            const numberNames = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع", "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر"];
+            return `الشهر ${numberNames[index] || index + 1}`;
+        }
+
+        /**
+         * إضافة شهر جديد بحد أقصى 12 شهرًا.
+         */
+        function addMonth() {
+            if (monthlySelections.length < MAX_MONTHS) {
+                const newMonthNumber = monthlySelections.length + 1;
+                monthlySelections.push({ month: newMonthNumber, services: [] });
+                renderMonths();
+                saveState();
+                updateMonthControls();
+                displayAlert(`تمت إضافة ${getMonthName(newMonthNumber - 1)} بنجاح.`, 'bg-green-600', 3000);
+            } else {
+                displayAlert(`عفواً، لا يمكن إضافة أكثر من ${MAX_MONTHS} أشهر.`, 'bg-red-600');
+            }
+        }
+
+        /**
+         * حذف الشهر الأخير (مع إبقاء شهر واحد على الأقل).
+         */
+        function removeMonth() {
+            if (monthlySelections.length > 1) {
+                const removedMonth = monthlySelections.pop();
+                renderMonths();
+                saveState();
+                updateMonthControls();
+                displayAlert(`تم حذف ${getMonthName(removedMonth.month - 1)}.`, 'bg-green-600', 3000);
+            } else {
+                displayAlert("يجب أن يحتوي العرض على شهر واحد على الأقل.", 'bg-red-600');
+            }
+        }
+
+        /**
+         * تحديث حالة أزرار الإضافة/الحذف.
+         */
+        function updateMonthControls() {
+            const count = monthlySelections.length;
+            const addBtn = document.getElementById('addMonthBtn');
+            const removeBtn = document.getElementById('removeMonthBtn');
+
+            addBtn.disabled = count >= MAX_MONTHS;
+            addBtn.classList.toggle('opacity-50', count >= MAX_MONTHS);
+            addBtn.classList.toggle('cursor-not-allowed', count >= MAX_MONTHS);
+
+            removeBtn.disabled = count <= 1;
+            removeBtn.classList.toggle('opacity-50', count <= 1);
+            removeBtn.classList.toggle('cursor-not-allowed', count <= 1);
+        }
+
+        /**
+         * تحديث اختيار الخدمة للشهر المعني.
+         * @param {number} monthIndex - مؤشر الشهر في المصفوفة (يبدأ من 0).
+         * @param {string} serviceId - معرف الخدمة.
+         * @param {boolean} isChecked - حالة خانة الاختيار.
+         */
+        function toggleSelection(monthIndex, serviceId, isChecked) {
+            const currentServices = monthlySelections[monthIndex].services;
+            if (isChecked) {
+                if (!currentServices.includes(serviceId)) {
+                    currentServices.push(serviceId);
+                }
+            } else {
+                const index = currentServices.indexOf(serviceId);
+                if (index > -1) {
+                    currentServices.splice(index, 1);
+                }
+            }
+            saveState();
+            renderMonths(); // إعادة رسم البطاقات لتحديث مؤشر النشاط
+        }
+
+        /**
+         * عرض رسالة تنبيه للمستخدم.
+         * @param {string} message - نص الرسالة.
+         * @param {string} bgColorClass - فئة لون الخلفية (مثل: bg-green-600).
+         * @param {number} [duration=5000] - مدة عرض الرسالة بالمللي ثانية.
+         */
+        function displayAlert(message, bgColorClass, duration = 5000) {
+            const alertElement = document.getElementById('alertMessage');
+            alertElement.textContent = message;
+            // إزالة الفئات القديمة وتطبيق الجديدة
+            alertElement.className = `no-print p-4 rounded-xl font-semibold mb-6 transition duration-300`;
+            alertElement.classList.add(bgColorClass);
+            alertElement.classList.add('text-dark-primary');
+            alertElement.style.display = 'block';
+
+            setTimeout(() => {
+                alertElement.style.display = 'none';
+            }, duration);
+        }
+
+        /**
+         * إنشاء وتحديث واجهة بطاقات الأشهر والخدمات.
+         */
+        function renderMonths() {
+            const grid = document.getElementById('monthsGrid');
+            grid.innerHTML = ''; // مسح المحتوى القديم
+
+            monthlySelections.forEach((monthData, index) => {
+                const monthName = getMonthName(index);
+                const hasSelectedServices = monthData.services.length > 0;
+                // مؤشر مرئي للأنشطة
+                const activeBorder = hasSelectedServices ? 'border-l-8 border-accent-gold shadow-2xl' : 'border-t-4 border-accent-gold/50 shadow-lg';
+                const monthTitleColor = hasSelectedServices ? 'text-accent-gold font-extrabold' : 'text-gray-300';
+                const activeIcon = hasSelectedServices ? `<i data-lucide="check-circle" class="w-6 h-6 text-green-400"></i>` : `<i data-lucide="calendar" class="w-6 h-6 text-accent-gold/50"></i>`;
+
+                const servicesHtml = serviceList.map(service => {
+                    const isChecked = monthData.services.includes(service.id);
+                    const checkedAttribute = isChecked ? 'checked' : '';
+                    const itemClass = isChecked ? 'service-item-selected' : 'bg-dark-primary';
+
+                    return `
+                        <!-- استخدام عنصر label كبير لزيادة منطقة النقر لخانة الاختيار -->
+                        <div class="service-item flex items-center justify-between p-3 rounded-xl shadow-inner transition duration-200 ${itemClass} hover:shadow-lg">
+                            <!-- Clickable Preview Area - Left Side (Flex-Grow) -->
+                            <div onclick="showCommitmentPreview('${service.id}', '${service.name}')" class="flex items-center flex-grow cursor-pointer p-1 rounded-md transition duration-150">
+                                <i data-lucide="${service.icon}" class="w-5 h-5 text-accent-gold ml-3 flex-shrink-0"></i>
+                                <span class="text-gray-200 font-medium">${service.name}</span>
+                            </div>
+
+                            <!-- Checkbox Control Area - Right Side (Flex-Shrink) -->
+                            <label for="month-${index}-${service.id}" class="custom-checkbox flex-shrink-0 cursor-pointer">
+                                <input type="checkbox" id="month-${index}-${service.id}"
+                                    ${checkedAttribute}
+                                    onchange="toggleSelection(${index}, '${service.id}', this.checked)"
+                                />
+                                <span class="checkmark"></span>
+                            </label>
+                        </div>
+                    `;
+                }).join('');
+
+                const monthCard = `
+                    <div class="month-card bg-dark-secondary p-6 rounded-2xl ${activeBorder} transition duration-300 hover:shadow-3xl hover:scale-[1.01]">
+                        <h2 class="text-2xl font-bold ${monthTitleColor} mb-5 border-b border-accent-gold/50 pb-3 flex justify-between items-center">
+                            <span>${monthName}</span>
+                            ${activeIcon}
+                        </h2>
+                        <div class="space-y-3">
+                            ${servicesHtml}
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += monthCard;
+            });
+            // إعادة تهيئة رموز Lucide بعد إضافة محتوى جديد
+            lucide.createIcons();
+        }
+
+        // ====================================================================
+        // III. منطق توليد العرض الفني للطباعة (PDF/Print)
+        // ====================================================================
+
+        /**
+         * توليد مستند HTML جديد لعرض الطباعة.
+         */
+        function generateTechnicalProposal() {
+            const allSelectedServices = monthlySelections.flatMap(m => m.services);
+            if (allSelectedServices.length === 0) {
+                displayAlert("الرجاء اختيار خدمة واحدة على الأقل قبل توليد العرض الفني.", 'bg-red-600', 5000);
+                return;
+            }
+
+            let proposalContent = '';
+
+            monthlySelections.forEach((monthData, index) => {
+                const selectedServices = monthData.services;
+                if (selectedServices.length === 0) return; // تخطي الأشهر التي لا تحتوي على خدمات
+
+                const monthName = getMonthName(index);
+
+                // قسم خطة العمل للشهر
+                proposalContent += `
+                    <div class="mb-8 p-4 bg-dark-primary/30 rounded-lg shadow-inner" style="page-break-inside: avoid;">
+                        <h1 class="text-3xl font-extrabold text-accent-gold mb-6 border-b-2 border-accent-gold/70 pb-2">${monthName} - خطة العمل</h1>
+                `;
+
+                // إضافة التزامات كل خدمة مختارة
+                selectedServices.forEach(serviceId => {
+                    const serviceInfo = serviceList.find(s => s.id === serviceId);
+                    const commitments = serviceCommitments[serviceId];
+
+                    if (serviceInfo && commitments) {
+                        proposalContent += `
+                            <div class="mb-6">
+                                <h2 class="text-xl font-bold text-gray-200 border-r-4 border-accent-gold pr-3 mb-3">${serviceInfo.name}</h2>
+                                <ul class="list-none space-y-2 pr-4">
+                                    ${commitments.map(commitment => `<li class="text-gray-300 flex items-start"><span style="color:#D5C5A0; font-size:1.5em; line-height:0.8;">&bull;</span> <span style="margin-right:0.5em;">${commitment}</span></li>`).join('')}
+                                </ul>
+                            </div>
+                        `;
+                    }
+                });
+
+                proposalContent += '</div>';
+            });
+
+            // بناء مستند HTML الكامل للطباعة
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html lang="ar" dir="rtl">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>العرض الفني لشركة Daad</title>
+                    <style>
+                        /* الأنماط المطبقة لضمان الجودة عند الطباعة */
+                        @page { size: A4; margin: 2cm; }
+                        body {
+                            font-family: 'Cairo', sans-serif;
+                            background-color: #501323; /* Dark Primary */
+                            color: #f3f4f6; /* Light Text */
+                            line-height: 1.6;
+                        }
+                        .print-area {
+                            width: 100%;
+                            min-height: 95vh;
+                            box-sizing: border-box;
+                            margin: 0;
+                            padding: 2cm; /* إبقاء البادئة في منطقة الطباعة */
+                        }
+                        header {
+                            text-align: center;
+                            margin-bottom: 40px;
+                        }
+                        h1 {
+                            font-size: 28px;
+                            font-weight: bold;
+                            color: #D5C5A0; /* Accent Gold */
+                            border-bottom: 2px solid #D5C5A0;
+                            padding-bottom: 10px;
+                            margin-top: 30px;
+                            margin-bottom: 20px;
+                        }
+                        h2 {
+                            font-size: 20px;
+                            font-weight: bold;
+                            color: #D5C5A0; /* Accent Gold */
+                            border-right: 4px solid #D5C5A0;
+                            padding-right: 10px;
+                            margin-top: 20px;
+                            margin-bottom: 15px;
+                        }
+                        ul {
+                            list-style: none;
+                            padding-right: 0;
+                        }
+                        li {
+                            margin-bottom: 10px;
+                            display: flex;
+                            align-items: flex-start;
+                        }
+                        /* لضمان طباعة الألوان والخلفيات */
+                        body {-webkit-print-color-adjust: exact; print-color-adjust: exact;}
+
+                        /* منع انقسام محتوى خطة العمل بين الصفحات */
+                        .mb-8 {
+                            margin-bottom: 25px; /* لتقليل المسافة عند الطباعة */
+                            page-break-inside: avoid;
+                        }
+
+                    </style>
+                     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+                </head>
+                <body>
+                    <div class="print-area">
+                        <header>
+                            <h1 style="border: none; font-size: 36px;">العرض الفني للخدمات</h1>
+                            <p style="color: #D5C5A0; font-size: 18px;">مقدم من شركة Daad للخدمات الاستشارية والتسويقية</p>
+                            <p style="color: #aaa; margin-top: 10px;">التاريخ: ${new Date().toLocaleDateString('ar-EG')}</p>
+                            <p style="color: #aaa;">هذا العرض يركز حصرياً على التزامات العمل الفنية والجودة المتوقعة.</p>
+                        </header>
+                        ${proposalContent}
+                        <footer style="text-align: center; margin-top: 50px; border-top: 1px solid #D5C5A0; padding-top: 20px; position: fixed; bottom: 0; width: 100%;">
+                            <p style="font-size: 14px; color: #D5C5A0;">للتواصل: +966592136734</p>
+                            <p style="font-size: 12px; color: #aaa;">جميع الالتزامات قابلة للتعديل بالتنسيق مع العميل قبل توقيع العقد.</p>
+                        </footer>
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        // ====================================================================
+        // IV. منطق معاينة الالتزامات (Commitment Preview)
+        // ====================================================================
+
+        /**
+         * إظهار النافذة المنبثقة لالتزامات الخدمة.
+         * @param {string} serviceId - معرف الخدمة.
+         * @param {string} serviceName - اسم الخدمة.
+         */
+        function showCommitmentPreview(serviceId, serviceName) {
+            const modal = document.getElementById('commitmentModal');
+            const title = document.getElementById('commitmentTitle');
+            const list = document.getElementById('commitmentList');
+            const commitments = serviceCommitments[serviceId];
+
+            if (!commitments) {
+                 displayAlert(`لا توجد التزامات مفصلة لخدمة ${serviceName}.`, 'bg-red-600', 3000);
+                 return;
+            }
+
+            title.innerHTML = `<i data-lucide="check-square" class="w-6 h-6 ml-2"></i> التزاماتنا لخدمة: ${serviceName}`;
+            list.innerHTML = commitments.map(c => `
+                <li class="flex items-start mb-3">
+                    <i data-lucide="chevrons-left" class="w-5 h-5 text-accent-gold ml-2 mt-1 flex-shrink-0"></i>
+                    <span class="text-gray-300">${c}</span>
+                </li>
+            `).join('');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons(); // Re-render icons inside the modal
+        }
+
+        /**
+         * إخفاء النافذة المنبثقة لالتزامات الخدمة.
+         */
+        function hideCommitmentPreview() {
+            const modal = document.getElementById('commitmentModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+
+        // ====================================================================
+        // V. منطق مساعد الذكاء الاصطناعي (AI Chat Assistant)
+        // ====================================================================
+
+        // تعريف ثابت لعنوان API (يُترك فارغاً لاستخدام بيئة Canvas)
+        const apiKey = "";
+        const apiUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent";
+        let chatHistory = []; // { role: 'user'/'assistant', text: 'message' }
+        let recommendedServices = []; // لتخزين التوصيات الذكية
+
+        // تعريف دور المساعد ونظام معرفته
+        const systemPrompt = `
+            أنت مستشار رقمي لشركة Daad. مهمتك هي:
+            1. الرد باللغة العربية بأسلوب احترافي وموجز وودود.
+            2. الإجابة عن أسئلة العميل بناءً على قائمة التزامات الخدمات المرفقة.
+            3. تقديم توصية ذكية للخدمات الشهرية بناءً على مرحلة المشروع التي يحددها العميل (تأسيس، نمو، تحول رقمي).
+            4. لا تتحدث عن الأسعار إطلاقاً. ركز على القيمة والالتزامات الفنية فقط.
+            5. عندما يطلب العميل توصية، يجب أن يكون الرد النهائي بصيغة JSON المهيكلة فقط (كما هو محدد في responseSchema) دون أي نص إضافي قبل أو بعده.
+
+            الالتزامات الفنية للخدمات المتاحة هي:
+            ${JSON.stringify(serviceCommitments, null, 2)}
+
+            التوصيات الذكية حسب مرحلة المشروع:
+            - تأسيس: [branding, salla_zid, content]
+            - نمو: [seo, mb, social, content]
+            - تحول رقمي: [consulting, seo, wordpress, mb]
+        `;
+
+        /**
+         * تهيئة شاشة الدردشة.
+         */
+        function initAIChat() {
+            // إضافة رسالة الترحيب الأولى للمستشار في تاريخ الدردشة
+            chatHistory = []; // تأكيد التفريغ عند كل فتح
+            chatHistory.push({
+                role: "assistant",
+                text: "أهلاً بك! أنا مستشارك الرقمي. لمساعدتك، ما هي المرحلة الحالية لمشروعك؟ (التأسيس، النمو، التحول الرقمي)"
+            });
+            renderChat();
+        }
+
+        /**
+         * عرض رسائل الدردشة على الواجهة.
+         */
+        function renderChat() {
+            const chatBody = document.getElementById('chatBody');
+            chatBody.innerHTML = '';
+            const recArea = document.getElementById('recommendationArea');
+            recArea.classList.add('hidden'); // إخفاء زر التوصيات افتراضياً
+
+            chatHistory.forEach(msg => {
+                const isUser = msg.role === 'user';
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `flex ${isUser ? 'justify-start' : 'justify-end'} w-full`;
+                msgDiv.innerHTML = `
+                    <div class="p-3 rounded-xl max-w-xs sm:max-w-md ${isUser ? 'bg-accent-gold text-dark-primary rounded-tr-none' : 'bg-dark-primary text-gray-100 rounded-tl-none'} shadow-lg">
+                        ${msg.text}
+                    </div>
+                `;
+                chatBody.prepend(msgDiv); // إضافة الرسالة في الأعلى
+            });
+
+            // التأكد من أن التمرير يتم إلى الأسفل دائما (لعرض الأحدث في الأسفل)
+            chatBody.scrollTop = chatBody.scrollHeight;
+
+            // تحديث ظهور زر التوصية بناءً على recommendedServices
+             if (recommendedServices.length > 0) {
+                 recArea.classList.remove('hidden');
+            } else {
+                 recArea.classList.add('hidden');
+            }
+        }
+
+        /**
+         * إرسال استعلام تشخيصي محدد (من الأزرار).
+         * @param {string} stage - مرحلة المشروع (تأسيس/نمو/تحول رقمي).
+         */
+        function sendDiagnosticQuery(stage) {
+             const query = `أنا في مرحلة ${stage}، ما هي حزمة الخدمات التي توصي بها لعميل جديد؟`;
+             document.getElementById('chatInput').value = query;
+             handleAIChat();
+        }
+
+        /**
+         * إرسال رسالة المستخدم إلى نموذج Gemini والحصول على الرد.
+         */
+        async function handleAIChat() {
+            const inputElement = document.getElementById('chatInput');
+            const userQuery = inputElement.value.trim();
+            if (!userQuery) return;
+
+            // 1. إضافة رسالة المستخدم إلى التاريخ والواجهة
+            chatHistory.unshift({ role: "user", text: userQuery });
+            inputElement.value = '';
+            renderChat(); // تحديث الواجهة فوراً
+
+            // 2. تفعيل حالة التحميل وتعطيل الإرسال
+            const sendBtn = document.getElementById('chatSendBtn');
+            const loader = document.getElementById('chatLoader');
+            sendBtn.disabled = true;
+            loader.classList.remove('hidden');
+            document.getElementById('recommendationArea').classList.add('hidden'); // إخفاء زر التوصية أثناء الاستجابة
+
+            // 3. بناء حمولة API
+            const isRecommendation = userQuery.includes('توصي') || userQuery.includes('مرحلة');
+
+            const contents = chatHistory.map(msg => ({
+                role: msg.role === 'user' ? 'user' : 'model',
+                parts: [{ text: msg.text }]
+            })).reverse(); // API expects oldest message first
+
+            let payload = {
+                contents: contents,
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+            };
+
+            if (isRecommendation) {
+                payload.generationConfig = {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            "message": { "type": "STRING", "description": "الرسالة التوصية التي سيتم عرضها للعميل." },
+                            "services": { "type": "ARRAY", "items": { "type": "STRING" }, "description": "مصفوفة بمعرفات الخدمات الموصى بها (مثال: ['branding', 'seo'])."}
+                        },
+                        required: ["message", "services"]
+                    }
+                };
+            }
+
+            const fullApiUrl = `${apiUrl}?key=${apiKey}`;
+
+            // 4. استدعاء API مع خاصية التراجع الأسي (Exponential Backoff)
+            const MAX_RETRIES = 3;
+            let response = null;
+
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    response = await fetch(fullApiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) break; // نجاح الطلب
+                    if (response.status === 429) { // Too Many Requests - انتظار وإعادة محاولة
+                        await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                        continue;
+                    }
+                    throw new Error(`API returned status ${response.status}`);
+                } catch (error) {
+                    console.error("Fetch error or unexpected status:", error);
+                    if (i === MAX_RETRIES - 1) {
+                         chatHistory.unshift({ role: "assistant", text: "عذراً، حدث خطأ أثناء الاتصال بالخادم. حاول مرة أخرى." });
+                    }
+                }
+            }
+
+            // 5. معالجة الاستجابة
+            let assistantResponseText = "عذراً، لم أتمكن من الحصول على رد مناسب. الرجاء المحاولة مرة أخرى.";
+            recommendedServices = []; // إعادة تعيين التوصيات قبل الرد الجديد
+
+            try {
+                if (response && response.ok) {
+                    const result = await response.json();
+                    const candidate = result.candidates?.[0];
+                    const jsonText = candidate.content?.parts?.[0]?.text;
+
+                    if (isRecommendation && jsonText) {
+                        try {
+                            const jsonResponse = JSON.parse(jsonText);
+                            assistantResponseText = jsonResponse.message;
+                            recommendedServices = jsonResponse.services || [];
+                        } catch (e) {
+                            console.error("Error parsing JSON response:", e);
+                            assistantResponseText = "المستشار قدم توصية، لكن حدث خطأ في تحليلها. يرجى المحاولة بسؤال أوضح.";
+                        }
+                    } else if (candidate && candidate.content?.parts?.[0]?.text) {
+                        // استجابة نصية عادية
+                        assistantResponseText = candidate.content.parts[0].text;
+                    }
+                }
+            } catch (error) {
+                console.error("Error processing API response:", error);
+            }
+
+            // 6. إضافة الرد إلى التاريخ وتحديث الواجهة
+            chatHistory.unshift({ role: "assistant", text: assistantResponseText });
+            renderChat();
+
+            // 7. تعطيل حالة التحميل وتفعيل الإرسال
+            sendBtn.disabled = false;
+            loader.classList.add('hidden');
+        }
+
+        /**
+         * تطبيق التوصيات الذكية على الشهر الأول.
+         */
+        function applyRecommendations() {
+            if (recommendedServices.length > 0) {
+                monthlySelections[0].services = recommendedServices;
+                saveState();
+                renderMonths();
+                toggleAIChatModal(false);
+                displayAlert("تم تطبيق التوصيات الذكية على الشهر الأول بنجاح!", 'bg-accent-gold text-dark-primary', 5000);
+                recommendedServices = []; // مسح التوصيات بعد التطبيق
+                document.getElementById('recommendationArea').classList.add('hidden');
+            } else {
+                displayAlert("لا توجد توصيات لتطبيقها حالياً.", 'bg-red-600', 5000);
+            }
+        }
+
+
+        /**
+         * فتح/إغلاق نافذة الدردشة المنبثقة.
+         * @param {boolean} show - إذا كانت true يتم إظهارها.
+         */
+        function toggleAIChatModal(show) {
+            const modal = document.getElementById('aiChatModal');
+            if (show) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                // عرض رسائل الترحيب الأولية إذا كانت الدردشة فارغة
+                if (chatHistory.length === 0 || chatHistory.length === 1 && chatHistory[0].role === 'user') {
+                    initAIChat();
+                }
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+
+        // تشغيل وظيفة الإعداد عند تحميل محتوى الصفحة
+        document.addEventListener('DOMContentLoaded', setupApp);
+
+    </script>
+</body>
+</html>

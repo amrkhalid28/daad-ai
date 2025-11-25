@@ -1,0 +1,28 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root{
+  --brand: #501323;
+  --brand-light: #6b1f36;
+  --accent: #D5C5A0;
+  --sand: #E0D6BC;
+  --text: #F2E8D8;
+}
+
+html,body,#root{
+  height:100%;
+}
+
+body{
+  background-color:var(--brand);
+  color:var(--text);
+  direction: rtl;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+.bg-brand{background-color:var(--brand)}
+.text-brand-text{color:var(--text)}
+.text-brand-accent{color:var(--accent)}
+.bg-accent{background-color:var(--accent)}
